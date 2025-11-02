@@ -1,0 +1,75 @@
+// ======================================
+// server.js
+// Run:
+//   npm init -y
+//   npm install express
+//   node server.js
+// ======================================
+
+const express = require("express");
+const app = express();
+
+app.use(express.json()); // to parse JSON body
+
+// =======================
+// Middleware 1: Logger
+// Logs Method, URL, Time
+// =======================
+app.use((req, res, next) => {
+  const time = new Date().toLocaleTimeString();
+  console.log(`[${time}] ${req.method} ${req.url}`);
+  next();
+});
+
+// ===========================================
+// Middleware 2: Bearer Token Authentication
+// Check Authorization: Bearer <token>
+// ===========================================
+const AUTH_TOKEN = "12345ABC"; // Change to any secure token
+
+function authMiddleware(req, res, next) {
+  const header = req.headers["authorization"];
+
+  if (!header) {
+    return res.status(401).json({ error: "Missing Authorization header" });
+  }
+
+  // Expected Authorization Header Format:
+  // Authorization: Bearer 12345ABC
+  const [type, token] = header.split(" ");
+
+  if (type !== "Bearer" || token !== AUTH_TOKEN) {
+    return res.status(403).json({ error: "Invalid or Unauthorized Token" });
+  }
+
+  next(); // Proceed to protected route
+}
+
+// =======================
+// Public Route (No Token)
+// =======================
+app.get("/", (req, res) => {
+  res.send("✅ Public Endpoint — No Token Required");
+});
+
+// ================================
+// Protected Route (Token Required)
+// ================================
+app.get("/secure", authMiddleware, (req, res) => {
+  res.send("🔐 Secure Endpoint Access Granted (Token Valid)");
+});
+
+// =================================
+// Sample POST Protected Endpoint
+// =================================
+app.post("/secure/data", authMiddleware, (req, res) => {
+  res.json({
+    status: "✅ Success",
+    message: "Data Received",
+    body: req.body,
+  });
+});
+
+// Start Server
+const PORT = 5000;
+app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));
